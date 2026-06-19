@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIFA 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f0f2f5;color:#1a1a2e;font-family:system-ui,sans-serif;font-size:13px}
+header{background:linear-gradient(90deg,#c8102e,#002868 50%,#c8102e);padding:16px;text-align:center;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,0.03) 0,rgba(255,255,255,0.03) 1px,transparent 1px,transparent 20px)}
+header h1{font-size:clamp(14px,4vw,22px);font-weight:900;color:#fff;letter-spacing:2px;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,0.4);position:relative}
+header p{font-size:10px;color:rgba(255,255,255,0.75);margin-top:4px;letter-spacing:1px;position:relative}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:10px;background:#fff;border-bottom:2px solid #e0e0e0;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+nav button{padding:6px 13px;border-radius:20px;border:2px solid transparent;cursor:pointer;font-size:10px;font-weight:700;background:#f0f2f5;color:#666}
+nav button.active{color:#fff}
+.tab{display:none}.tab.active{display:block}
+#app{padding:10px;max-width:700px;margin:0 auto}
+.card{background:#fff;border:1px solid #e0e6ef;border-radius:10px;padding:10px 12px;margin-bottom:6px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.bmatch{background:#fff;border:1px solid #dde3ef;border-radius:8px;margin:2px 3px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.bteam{display:flex;align-items:center;gap:4px;padding:5px 7px;font-size:10px;font-weight:600;color:#333;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.bteam:last-of-type{border-bottom:none}
+.bteam:hover{background:#f0f4ff}
+.bteam.winner{background:#e8f5e9;color:#1b5e20;font-weight:800}
+.bteam.loser{opacity:0.4}
+.minfo{font-size:9px;color:#333;padding:4px 8px;background:#e8f0fe;border-bottom:2px solid #c5d4f8;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.bscroll{overflow-x:auto;padding-bottom:8px}
+.bwrap{display:flex;gap:2px;align-items:flex-start}
+.rcol{display:flex;flex-direction:column;min-width:145px}
+.rtitle{text-align:center;font-size:8px;font-weight:900;color:#888;text-transform:uppercase;padding:5px 3px;background:#f8f9ff;border:1px solid #e0e6ef;border-radius:6px 6px 0 0;margin:0 3px}
+.rmatches{display:flex;flex-direction:column;gap:4px;padding:4px 0}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:32px;position:relative">&#127942;</div>
+<h1>FIFA World Cup 2026</h1>
+<p>&#127482;&#127480; USA &middot; &#127474;&#127485; Meksiko &middot; &#127464;&#127462; Kanada &nbsp;|&nbsp; 11. lipnja &ndash; 19. srpnja</p>
+</header>
+<nav>
+<button class="active" data-tab="pred">&#9917; Predikcije</button>
+<button data-tab="bracket">&#127942; Bracket</button>
+</nav>
+<div id="app">
+<div id="pred" class="tab active"></div>
+<div id="bracket" class="tab"></div>
+</div>
+<script>
+
+var Z=["Ovan","Bik","Blizanci","Rak","Lav","Djevica","Vaga","Skorpion","Strijelac","Jarac","Vodenjak","Ribe"];
+var ZS=["♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓"];
+var OF={0:200,1:50,2:-250,3:150,4:200,5:100,6:-200,7:-100,8:200,9:-150,10:250,11:-50};
+
+var PZ={
+"Mexico":"Djevica","Czechia":"Djevica","S.Korea":"Ribe","S.Africa":"Vodenjak",
+"Canada":"Vodenjak","Bosnia":"Vodenjak","Qatar":"Lav","Switzerland":"Lav",
+"Brazil":"Blizanci","Morocco":"Vodenjak","Scotland":"Ribe","Haiti":"Lav",
+"USA":"Vaga","Turkiye":"Blizanci","Paraguay":"Lav","Australia":"Ribe",
+"Germany":"Skorpion","Ecuador":"Vaga","IvoryCoast":"Lav","Curacao":"Djevica",
+"Netherlands":"Skorpion","Japan":"Djevica","Sweden":"Ribe","Tunisia":"Lav",
+"Belgium":"Djevica","Egypt":"Lav","Iran":"Jarac","NewZealand":"Skorpion",
+"Spain":"Bik","Uruguay":"Ribe","SaudiArabia":"Skorpion","CVerde":"Bik",
+"France":"Jarac","Senegal":"Djevica","Iraq":"Rak","Norway":"Vodenjak",
+"Argentina":"Ribe","Austria":"Bik","Algeria":"Rak","Jordan":"Lav",
+"Portugal":"Vaga","Colombia":"Blizanci","DRCongo":"Bik","Uzbekistan":"Strijelac",
+"England":"Strijelac","Croatia":"Djevica","Ghana":"Vodenjak","Panama":"Vodenjak"
+};
+
+var DNAMES={
+"Mexico":"Mexico","Czechia":"Czechia","S.Korea":"S.Korea","S.Africa":"S.Africa",
+"Canada":"Canada","Bosnia":"Bosnia","Qatar":"Qatar","Switzerland":"Switzerland",
+"Brazil":"Brazil","Morocco":"Morocco","Scotland":"Scotland","Haiti":"Haiti",
+"USA":"USA","Turkiye":"Turkiye","Paraguay":"Paraguay","Australia":"Australia",
+"Germany":"Germany","IvoryCoast":"Ivory Coast","Curacao":"Curacao","Ecuador":"Ecuador",
+"Netherlands":"Netherlands","Japan":"Japan","Sweden":"Sweden","Tunisia":"Tunisia",
+"Belgium":"Belgium","Egypt":"Egypt","Iran":"Iran","NewZealand":"New Zealand",
+"Spain":"Spain","Uruguay":"Uruguay","SaudiArabia":"Saudi Arabia","CVerde":"C.Verde",
+"France":"France","Senegal":"Senegal","Iraq":"Iraq","Norway":"Norway",
+"Argentina":"Argentina","Austria":"Austria","Algeria":"Algeria","Jordan":"Jordan",
+"Portugal":"Portugal","Colombia":"Colombia","DRCongo":"DR Congo","Uzbekistan":"Uzbekistan",
+"England":"England","Croatia":"Croatia","Ghana":"Ghana","Panama":"Panama"
+};
+
+var FLAGS={
+"Mexico":"&#127474;&#127485;","S.Africa":"&#127487;&#127462;","S.Korea":"&#127472;&#127479;","Czechia":"&#127464;&#127487;",
+"Canada":"&#127464;&#127462;","Bosnia":"&#127463;&#127462;","Qatar":"&#127478;&#127462;","Switzerland":"&#127464;&#127469;",
+"Brazil":"&#127463;&#127479;","Morocco":"&#127474;&#127462;","Haiti":"&#127469;&#127481;","Scotland":"&#127988;",
+"USA":"&#127482;&#127480;","Turkiye":"&#127481;&#127479;","Paraguay":"&#127477;&#127486;","Australia":"&#127462;&#127482;",
+"Germany":"&#127465;&#127466;","IvoryCoast":"&#127464;&#127470;","Curacao":"&#127464;&#127484;","Ecuador":"&#127466;&#127464;",
+"Netherlands":"&#127475;&#127473;","Japan":"&#127471;&#127477;","Sweden":"&#127480;&#127466;","Tunisia":"&#127481;&#127475;",
+"Belgium":"&#127463;&#127466;","Egypt":"&#127466;&#127468;","Iran":"&#127470;&#127479;","NewZealand":"&#127475;&#127487;",
+"Spain":"&#127466;&#127480;","CVerde":"&#127464;&#127483;","SaudiArabia":"&#127480;&#127462;","Uruguay":"&#127482;&#127486;",
+"France":"&#127467;&#127479;","Senegal":"&#127480;&#127475;","Iraq":"&#127470;&#127478;","Norway":"&#127475;&#127476;",
+"Argentina":"&#127462;&#127479;","Austria":"&#127462;&#127481;","Algeria":"&#127465;&#127487;","Jordan":"&#127471;&#127476;",
+"Portugal":"&#127477;&#127481;","DRCongo":"&#127464;&#127465;","Uzbekistan":"&#127482;&#127487;","Colombia":"&#127464;&#127476;",
+"England":"&#127988;","Croatia":"&#127469;&#127479;","Ghana":"&#127468;&#127469;","Panama":"&#127477;&#127462;"
+};
+
+var GC={A:"#e63946",B:"#1565c0",C:"#2e7d32",D:"#e65100",E:"#6a1b9a",F:"#00838f",G:"#c62828",H:"#bf360c",I:"#283593",J:"#00695c",K:"#ad1457",L:"#37474f"};
+var GROUPS=["A","B","C","D","E","F","G","H","I","J","K","L"];
+
+var MOON={
+"0611":"Bik","0612":"Bik","0613":"Blizanci","0614":"Blizanci",
+"0615":"Rak","0616":"Rak","0617":"Lav","0618":"Lav",
+"0619":"Djevica","0620":"Djevica","0621":"Vaga","0622":"Vaga",
+"0623":"Skorpion","0624":"Skorpion","0625":"Skorpion",
+"0626":"Strijelac","0627":"Strijelac",
+"0628":"Jarac","0629":"Jarac","0630":"Jarac",
+"0701":"Vodenjak","0702":"Vodenjak","0703":"Ribe",
+"0704":"Ribe","0705":"Ribe","0706":"Ovan","0707":"Ovan",
+"0709":"Bik","0710":"Blizanci","0711":"Blizanci",
+"0714":"Lav","0715":"Lav","0718":"Djevica","0719":"Vaga"
+};
+
+var GRP={
+A:["Mexico","S.Africa","S.Korea","Czechia"],
+B:["Canada","Bosnia","Qatar","Switzerland"],
+C:["Brazil","Morocco","Haiti","Scotland"],
+D:["USA","Paraguay","Australia","Turkiye"],
+E:["Germany","Curacao","IvoryCoast","Ecuador"],
+F:["Netherlands","Japan","Sweden","Tunisia"],
+G:["Belgium","Egypt","Iran","NewZealand"],
+H:["Spain","CVerde","SaudiArabia","Uruguay"],
+I:["France","Senegal","Iraq","Norway"],
+J:["Argentina","Algeria","Austria","Jordan"],
+K:["Portugal","DRCongo","Uzbekistan","Colombia"],
+L:["England","Croatia","Ghana","Panama"]
+};
+
+var MS=[
+{d:"0611",h:"Mexico",a:"S.Africa",g:"A"},{d:"0611",h:"S.Korea",a:"Czechia",g:"A"},
+{d:"0612",h:"Canada",a:"Bosnia",g:"B"},{d:"0612",h:"USA",a:"Paraguay",g:"D"},
+{d:"0613",h:"Qatar",a:"Switzerland",g:"B"},{d:"0613",h:"Brazil",a:"Morocco",g:"C"},
+{d:"0613",h:"Haiti",a:"Scotland",g:"C"},{d:"0613",h:"Australia",a:"Turkiye",g:"D"},
+{d:"0614",h:"Germany",a:"Curacao",g:"E"},{d:"0614",h:"Netherlands",a:"Japan",g:"F"},
+{d:"0614",h:"IvoryCoast",a:"Ecuador",g:"E"},{d:"0614",h:"Sweden",a:"Tunisia",g:"F"},
+{d:"0615",h:"Spain",a:"CVerde",g:"H"},{d:"0615",h:"Belgium",a:"Egypt",g:"G"},
+{d:"0615",h:"SaudiArabia",a:"Uruguay",g:"H"},{d:"0615",h:"Iran",a:"NewZealand",g:"G"},
+{d:"0616",h:"France",a:"Senegal",g:"I"},{d:"0616",h:"Iraq",a:"Norway",g:"I"},
+{d:"0616",h:"Argentina",a:"Algeria",g:"J"},{d:"0616",h:"Austria",a:"Jordan",g:"J"},
+{d:"0617",h:"Portugal",a:"DRCongo",g:"K"},{d:"0617",h:"England",a:"Croatia",g:"L"},
+{d:"0617",h:"Ghana",a:"Panama",g:"L"},{d:"0617",h:"Uzbekistan",a:"Colombia",g:"K"},
+{d:"0618",h:"Czechia",a:"S.Africa",g:"A"},{d:"0618",h:"Switzerland",a:"Bosnia",g:"B"},
+{d:"0618",h:"Canada",a:"Qatar",g:"B"},{d:"0618",h:"Mexico",a:"S.Korea",g:"A"},
+{d:"0619",h:"Brazil",a:"Haiti",g:"C"},{d:"0619",h:"Scotland",a:"Morocco",g:"C"},
+{d:"0619",h:"USA",a:"Australia",g:"D"},{d:"0619",h:"Turkiye",a:"Paraguay",g:"D"},
+{d:"0620",h:"Netherlands",a:"Sweden",g:"F"},{d:"0620",h:"Germany",a:"IvoryCoast",g:"E"},
+{d:"0620",h:"Ecuador",a:"Curacao",g:"E"},{d:"0620",h:"Tunisia",a:"Japan",g:"F"},
+{d:"0621",h:"Spain",a:"SaudiArabia",g:"H"},{d:"0621",h:"Belgium",a:"Iran",g:"G"},
+{d:"0621",h:"Uruguay",a:"CVerde",g:"H"},{d:"0621",h:"NewZealand",a:"Egypt",g:"G"},
+{d:"0622",h:"Argentina",a:"Austria",g:"J"},{d:"0622",h:"France",a:"Iraq",g:"I"},
+{d:"0622",h:"Norway",a:"Senegal",g:"I"},{d:"0622",h:"Jordan",a:"Algeria",g:"J"},
+{d:"0623",h:"Portugal",a:"Uzbekistan",g:"K"},{d:"0623",h:"England",a:"Ghana",g:"L"},
+{d:"0623",h:"Panama",a:"Croatia",g:"L"},{d:"0623",h:"Colombia",a:"DRCongo",g:"K"},
+{d:"0624",h:"Switzerland",a:"Canada",g:"B"},{d:"0624",h:"Bosnia",a:"Qatar",g:"B"},
+{d:"0624",h:"Scotland",a:"Brazil",g:"C"},{d:"0624",h:"Morocco",a:"Haiti",g:"C"},
+{d:"0624",h:"Czechia",a:"Mexico",g:"A"},{d:"0624",h:"S.Africa",a:"S.Korea",g:"A"},
+{d:"0625",h:"Ecuador",a:"Germany",g:"E"},{d:"0625",h:"Curacao",a:"IvoryCoast",g:"E"},
+{d:"0625",h:"Japan",a:"Sweden",g:"F"},{d:"0625",h:"Tunisia",a:"Netherlands",g:"F"},
+{d:"0625",h:"Turkiye",a:"USA",g:"D"},{d:"0625",h:"Paraguay",a:"Australia",g:"D"},
+{d:"0626",h:"Norway",a:"France",g:"I"},{d:"0626",h:"Senegal",a:"Iraq",g:"I"},
+{d:"0626",h:"CVerde",a:"SaudiArabia",g:"H"},{d:"0626",h:"Uruguay",a:"Spain",g:"H"},
+{d:"0626",h:"Egypt",a:"Iran",g:"G"},{d:"0626",h:"NewZealand",a:"Belgium",g:"G"},
+{d:"0627",h:"Panama",a:"England",g:"L"},{d:"0627",h:"Croatia",a:"Ghana",g:"L"},
+{d:"0627",h:"Colombia",a:"Portugal",g:"K"},{d:"0627",h:"DRCongo",a:"Uzbekistan",g:"K"},
+{d:"0627",h:"Algeria",a:"Austria",g:"J"},{d:"0627",h:"Jordan",a:"Argentina",g:"J"}
+];
+
+var KOI={
+r32:[
+{d:"0628",v:"Los Angeles"},{d:"0629",v:"Houston"},{d:"0629",v:"Boston"},{d:"0629",v:"Monterrey"},
+{d:"0630",v:"Dallas"},{d:"0630",v:"NY New Jersey"},{d:"0701",v:"Philadelphia"},{d:"0701",v:"Atlanta"},
+{d:"0702",v:"Seattle"},{d:"0702",v:"Kansas City"},{d:"0702",v:"Toronto"},{d:"0702",v:"SF Bay Area"},
+{d:"0703",v:"Miami"},{d:"0703",v:"Vancouver"},{d:"0703",v:"Mexico City"},{d:"0703",v:"Guadalajara"}
+],
+r16:[{d:"0704",v:"Los Angeles"},{d:"0704",v:"NY New Jersey"},{d:"0705",v:"Dallas"},{d:"0705",v:"Houston"},
+{d:"0706",v:"Atlanta"},{d:"0706",v:"Philadelphia"},{d:"0707",v:"Seattle"},{d:"0707",v:"Toronto"}],
+qf:[{d:"0709",v:"Los Angeles"},{d:"0710",v:"Dallas"},{d:"0710",v:"Houston"},{d:"0711",v:"NY New Jersey"}],
+sf:[{d:"0714",v:"Atlanta"},{d:"0715",v:"NY New Jersey"}],
+f3:[{d:"0718",v:"Miami"}],
+f:[{d:"0719",v:"MetLife NJ"}]
+};
+
+var selG="A";
+var standings={};
+GROUPS.forEach(function(g){standings[g]=[null,null,null,null];});
+var br={
+r32:[],r16:[],qf:[],sf:[],
+f3:{t1:null,t2:null,winner:null},
+f:{t1:null,t2:null,winner:null}
+};
+for(var i=0;i<16;i++) br.r32.push({t1:null,t2:null,winner:null});
+for(var i=0;i<8;i++) br.r16.push({t1:null,t2:null,winner:null});
+for(var i=0;i<4;i++) br.qf.push({t1:null,t2:null,winner:null});
+for(var i=0;i<2;i++) br.sf.push({t1:null,t2:null,winner:null});
+
+function dn(t){return DNAMES[t]||t;}
+function fl(t){return FLAGS[t]||"";}
+function dl(d){return parseInt(d.slice(2))+"."+parseInt(d.slice(0,2))+".";}
+function zsym(s){var i=Z.indexOf(s);return i>=0?ZS[i]:"";}
+function sc(a,b){var ai=Z.indexOf(a),bi=Z.indexOf(b);if(ai<0||bi<0)return 0;return OF[(bi-ai+12)%12]||0;}
+function ds(n){return n>0?"+"+n:""+n;}
+function dc(n){return n>0?"#2e7d32":n<0?"#c62828":"#555";}
+
+function calcP(h,a,d){
+  var hS=PZ[h],aS=PZ[a],mn=MOON[d];
+  if(!hS||!aS||!mn)return null;
+  var hm=sc(hS,mn),hv=sc(hS,aS),am=sc(aS,mn),av=sc(aS,hS);
+  var ht=hm+hv,at=am+av,diff=ht-at;
+  var hw=Math.max(5,Math.min(88,Math.round(50+diff*0.025)));
+  var aw=Math.max(5,Math.min(88,Math.round(50-diff*0.025)));
+  var dr=Math.max(3,100-hw-aw),tot=hw+aw+dr;
+  return{ht:ht,at:at,hm:hm,hv:hv,am:am,av:av,diff:diff,
+    hw:Math.round(hw*100/tot),aw:Math.round(aw*100/tot),dr:Math.round(dr*100/tot),
+    res:diff>=100?"Dom. pobjeduje":diff<=-100?"Gost pobjeduje":"Nerijeseno",
+    rc:diff>=100?"#2e7d32":diff<=-100?"#c62828":"#e65100"};
+}
+
+function matchCard(m){
+  var p=calcP(m.h,m.a,m.d);
+  var hS=PZ[m.h]||"?",aS=PZ[m.a]||"?",mn=MOON[m.d]||"?";
+  var hc=GC[m.g]||"#888";
+  var pred="";
+  if(p){
+    var bg=p.diff>=100?"rgba(46,125,50,0.08)":p.diff<=-100?"rgba(198,40,40,0.08)":"rgba(0,0,0,0.03)";
+    var bd=p.diff>=100?"rgba(46,125,50,0.25)":p.diff<=-100?"rgba(198,40,40,0.25)":"rgba(0,0,0,0.1)";
+    pred='<div style="margin-top:7px">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:8px;background:'+bg+';border:1px solid '+bd+'">'
+      +'<div style="text-align:left"><div style="font-size:8px;color:#999">&#127769;'+ds(p.hm)+'&#9876;'+ds(p.hv)+'</div>'
+      +'<div style="font-size:13px;font-weight:900;color:'+dc(p.ht)+'">'+ds(p.ht)+'</div></div>'
+      +'<div style="text-align:center"><div style="font-size:20px;font-weight:900;color:'+dc(p.diff)+'">'+ds(p.diff)+'</div>'
+      +'<div style="font-size:9px;color:'+p.rc+';font-weight:700">'+p.res+'</div></div>'
+      +'<div style="text-align:right"><div style="font-size:8px;color:#999">&#127769;'+ds(p.am)+'&#9876;'+ds(p.av)+'</div>'
+      +'<div style="font-size:13px;font-weight:900;color:'+dc(p.at)+'">'+ds(p.at)+'</div></div>'
+      +'</div>'
+      +'<div style="display:flex;gap:1px;height:4px;border-radius:3px;overflow:hidden;margin-top:5px">'
+      +'<div style="width:'+p.hw+'%;background:#4caf50"></div>'
+      +'<div style="width:'+p.dr+'%;background:#ccc"></div>'
+      +'<div style="width:'+p.aw+'%;background:#ef5350"></div>'
+      +'</div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:9px;margin-top:2px">'
+      +'<span style="color:#2e7d32;font-weight:700">'+p.hw+'%</span>'
+      +'<span style="color:#888">Ner. '+p.dr+'%</span>'
+      +'<span style="color:#c62828;font-weight:700">'+p.aw+'%</span>'
+      +'</div></div>';
+  }
+  return '<div class="card" style="border-left:4px solid '+hc+'">'
+    +'<div style="display:flex;justify-content:space-between;font-size:9px;color:#888;margin-bottom:5px">'
+    +'<span style="color:'+hc+';font-weight:700">'+dl(m.d)+'</span>'
+    +'<span>&#127769; '+mn+' '+zsym(mn)+'</span>'
+    +'</div>'
+    +'<div style="display:flex;align-items:center;gap:6px">'
+    +'<div style="flex:1;text-align:right">'
+    +'<div style="font-size:12px;font-weight:700">'+fl(m.h)+' '+dn(m.h)+'</div>'
+    +'<div style="font-size:9px;color:#7c4dff">'+zsym(hS)+' '+hS+'</div>'
+    +'</div>'
+    +'<span style="color:#bbb;font-size:10px;font-weight:700">VS</span>'
+    +'<div style="flex:1">'
+    +'<div style="font-size:12px;font-weight:700">'+dn(m.a)+' '+fl(m.a)+'</div>'
+    +'<div style="font-size:9px;color:#7c4dff">'+aS+' '+zsym(aS)+'</div>'
+    +'</div></div>'+pred+'</div>';
+}
+
+function teamEl(team,winner,round,idx){
+  if(!team){
+    return '<div class="bteam" style="color:#ccc;font-style:italic">'
+      +'<span style="flex:1;font-size:9px">TBD</span></div>';
+  }
+  var isW=winner===team,isL=!!(winner&&winner!==team);
+  var cls="bteam"+(isW?" winner":isL?" loser":"");
+  return '<div class="'+cls+'" data-round="'+round+'" data-idx="'+idx+'" data-team="'+team+'">'
+    +'<span style="font-size:11px;min-width:20px">'+fl(team)+'</span>'
+    +'<span style="flex:1;font-size:9px">'+dn(team)+'</span>'
+    +(isW?'<span style="color:#2e7d32">&#10003;</span>':"")
+    +'</div>';
+}
+
+function matchEl(m,round,idx,info){
+  var d=info?info.d:null;
+  var v=info?info.v:"";
+  var mn=d?MOON[d]:"";
+  var p=(m.t1&&m.t2&&d)?calcP(m.t1,m.t2,d):null;
+  var diffCol=p?(p.diff>=100?"#2e7d32":p.diff<=-100?"#c62828":"#e65100"):"#888";
+  var html='<div class="bmatch">'
+    +'<div class="minfo">'
+    +'<span>&#128197; '+(d?dl(d):"")+'  &#128205;'+v+'</span>'
+    +(mn?'<span style="color:#1565c0;font-weight:800">&#127769; '+mn+' '+zsym(mn)+'</span>':"")
+    +'</div>';
+  if(p){
+    var bg2=p.diff>=100?"#e8f5e9":p.diff<=-100?"#ffebee":"#fff9e6";
+    html+='<div style="text-align:center;padding:2px 6px;background:'+bg2
+      +';font-size:9px;font-weight:900;color:'+diffCol+'">'+ds(p.diff)
+      +'  '+p.hw+'%/'+p.dr+'%/'+p.aw+'%</div>';
+  }
+  html+=teamEl(m.t1,m.winner,round,idx)+teamEl(m.t2,m.winner,round,idx)+'</div>';
+  return html;
+}
+
+function propagate(){
+  var i,m;
+  for(i=0;i<8;i++){
+    m=br.r16[i];
+    m.t1=br.r32[i*2].winner||null;
+    m.t2=br.r32[i*2+1].winner||null;
+    if(m.winner&&m.winner!==m.t1&&m.winner!==m.t2)m.winner=null;
+  }
+  for(i=0;i<4;i++){
+    m=br.qf[i];
+    m.t1=br.r16[i*2].winner||null;
+    m.t2=br.r16[i*2+1].winner||null;
+    if(m.winner&&m.winner!==m.t1&&m.winner!==m.t2)m.winner=null;
+  }
+  for(i=0;i<2;i++){
+    m=br.sf[i];
+    m.t1=br.qf[i*2].winner||null;
+    m.t2=br.qf[i*2+1].winner||null;
+    if(m.winner&&m.winner!==m.t1&&m.winner!==m.t2)m.winner=null;
+  }
+  var l0=br.sf[0].winner?(br.sf[0].winner===br.sf[0].t1?br.sf[0].t2:br.sf[0].t1):null;
+  var l1=br.sf[1].winner?(br.sf[1].winner===br.sf[1].t1?br.sf[1].t2:br.sf[1].t1):null;
+  br.f3.t1=l0;br.f3.t2=l1;
+  if(br.f3.winner&&br.f3.winner!==l0&&br.f3.winner!==l1)br.f3.winner=null;
+  br.f.t1=br.sf[0].winner||null;
+  br.f.t2=br.sf[1].winner||null;
+  if(br.f.winner&&br.f.winner!==br.f.t1&&br.f.winner!==br.f.t2)br.f.winner=null;
+}
+
+function seedBracket(){
+  var s=standings,r=br.r32;
+  var pairs=[
+    [s.A[0],s.B[1]],[s.C[0],s.D[1]],[s.E[0],s.F[1]],[s.G[0],s.H[1]],
+    [s.I[0],s.J[1]],[s.K[0],s.L[1]],[s.B[0],s.A[1]],[s.D[0],s.C[1]],
+    [s.F[0],s.E[1]],[s.H[0],s.G[1]],[s.J[0],s.I[1]],[s.L[0],s.K[1]],
+    [s.A[2],s.B[2]],[s.C[2],s.D[2]],[s.E[2],s.F[2]],[s.G[2],s.H[2]]
+  ];
+  for(var i=0;i<16;i++){
+    r[i].t1=pairs[i][0]||null;
+    r[i].t2=pairs[i][1]||null;
+    if(r[i].winner&&r[i].winner!==r[i].t1&&r[i].winner!==r[i].t2)r[i].winner=null;
+  }
+  propagate();
+}
+
+function autoSim(){
+  var pts={},gd={},gf={};
+  GROUPS.forEach(function(g){
+    GRP[g].forEach(function(t){pts[t]=0;gd[t]=0;gf[t]=0;});
+  });
+  MS.forEach(function(m){
+    var p=calcP(m.h,m.a,m.d);
+    if(!p)return;
+    if(p.diff>=100){pts[m.h]+=3;gd[m.h]+=2;gd[m.a]-=2;gf[m.h]+=2;}
+    else if(p.diff<=-100){pts[m.a]+=3;gd[m.a]+=2;gd[m.h]-=2;gf[m.a]+=2;}
+    else{pts[m.h]+=1;pts[m.a]+=1;gf[m.h]+=1;gf[m.a]+=1;}
+  });
+  GROUPS.forEach(function(g){
+    var t=GRP[g].slice();
+    t.sort(function(a,b){return (pts[b]-pts[a])||(gd[b]-gd[a])||(gf[b]-gf[a]);});
+    standings[g]=[t[0]||null,t[1]||null,t[2]||null,t[3]||null];
+  });
+  seedBracket();
+  function sim(m,d){
+    if(!m.t1||!m.t2)return;
+    var p=calcP(m.t1,m.t2,d);
+    if(!p){m.winner=Math.random()<0.5?m.t1:m.t2;return;}
+    if(p.diff>=100)m.winner=m.t1;
+    else if(p.diff<=-100)m.winner=m.t2;
+    else m.winner=Math.random()<0.5?m.t1:m.t2;
+  }
+  for(var i=0;i<16;i++)sim(br.r32[i],KOI.r32[i].d);
+  propagate();
+  for(var i=0;i<8;i++)sim(br.r16[i],KOI.r16[i].d);
+  propagate();
+  for(var i=0;i<4;i++)sim(br.qf[i],KOI.qf[i].d);
+  propagate();
+  for(var i=0;i<2;i++)sim(br.sf[i],KOI.sf[i].d);
+  propagate();
+  sim(br.f3,KOI.f3[0].d);
+  sim(br.f,KOI.f[0].d);
+  window._pts=pts;
+  renderBracket();
+}
+
+function resetAll(){
+  GROUPS.forEach(function(g){standings[g]=[null,null,null,null];});
+  var i;
+  for(i=0;i<16;i++)br.r32[i]={t1:null,t2:null,winner:null};
+  for(i=0;i<8;i++)br.r16[i]={t1:null,t2:null,winner:null};
+  for(i=0;i<4;i++)br.qf[i]={t1:null,t2:null,winner:null};
+  for(i=0;i<2;i++)br.sf[i]={t1:null,t2:null,winner:null};
+  br.f3={t1:null,t2:null,winner:null};
+  br.f={t1:null,t2:null,winner:null};
+  window._pts=null;
+  renderBracket();
+}
+
+function renderPred(){
+  var el=document.getElementById("pred");
+  var gms=MS.filter(function(m){return m.g===selG;});
+  var gc=GC[selG];
+  var teams=GRP[selG];
+  var tHTML=teams.map(function(t){
+    return '<div style="padding:7px 10px;background:#f8f9ff;border:1px solid #e8eaf6;border-radius:8px;display:flex;align-items:center;justify-content:space-between">'
+      +'<span style="font-size:11px;font-weight:600">'+fl(t)+' '+dn(t)+'</span>'
+      +'<span style="font-size:10px;color:#7c4dff">'+zsym(PZ[t]||"")+' '+(PZ[t]||"?")+'</span>'
+      +'</div>';
+  }).join("");
+  var gnav=GROUPS.map(function(g){
+    var act=g===selG;
+    return '<button class="gnavbtn" data-g="'+g+'" style="padding:5px 10px;border-radius:18px;border:2px solid '+(act?GC[g]:"transparent")+';background:'+(act?GC[g]:"#f0f2f5")+';color:'+(act?"#fff":"#555")+';font-size:10px;font-weight:700;cursor:pointer">Gr.'+g+'</button>';
+  }).join("");
+  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:10px">'+gnav+'</div>'
+    +'<div style="background:'+gc+'0d;border:1px solid '+gc+'30;border-radius:10px;padding:12px;margin-bottom:10px">'
+    +'<div style="font-weight:900;color:'+gc+';font-size:14px;letter-spacing:2px;margin-bottom:8px">GRUPA '+selG+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">'+tHTML+'</div></div>'
+    +'<div style="font-size:11px;font-weight:700;color:#888;margin-bottom:7px">UTAKMICE</div>'
+    +gms.map(matchCard).join("");
+}
+
+function renderBracket(){
+  var el=document.getElementById("bracket");
+  var pts=window._pts||{};
+  var bgs=["#fffde7","#e3f2fd","#e8f5e9","#fafafa"];
+  var labels=["1.","2.","3.","4."];
+
+  var sHTML='<div style="margin-bottom:12px">'
+    +'<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">'
+    +'<button id="btnAutoSim" style="padding:9px 20px;border-radius:22px;border:none;background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff;font-weight:900;font-size:12px;cursor:pointer">&#128302; Auto Simulacija</button>'
+    +'<button id="btnReset" style="padding:9px 16px;border-radius:22px;border:none;background:#ef5350;color:#fff;font-weight:700;font-size:11px;cursor:pointer">&#128260; Reset</button>'
+    +'</div>'
+    +'<div style="font-size:11px;color:#888;margin-bottom:8px">Ili rucno: klikni ekipe 1. 2. 3. po grupi</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px">';
+
+  GROUPS.forEach(function(g){
+    var gc=GC[g];
+    sHTML+='<div style="background:#fff;border:1px solid '+gc+'40;border-radius:9px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)">'
+      +'<div style="background:'+gc+';color:#fff;font-size:10px;font-weight:900;padding:4px 8px">GR. '+g+'</div>';
+    GRP[g].forEach(function(t){
+      var pos=standings[g].indexOf(t);
+      var sel=pos>=0;
+      sHTML+='<div class="standrow" data-g="'+g+'" data-t="'+t+'" style="display:flex;align-items:center;gap:5px;padding:4px 7px;cursor:pointer;border-bottom:1px solid #f5f5f5;background:'+(sel?bgs[pos]:"#fff")+'">'
+        +'<span style="width:16px;font-size:10px">'+(sel?labels[pos]:"")+'</span>'
+        +'<span style="font-size:10px;font-weight:'+(sel?700:400)+';flex:1">'+dn(t)+'</span>'
+        +(pts[t]!==undefined?'<span style="font-size:8px;color:#888">'+pts[t]+'p</span>':"")
+        +'</div>';
+    });
+    sHTML+='</div>';
+  });
+  sHTML+='</div></div>';
+
+  var rounds=[
+    {key:"r32",title:"R32",arr:br.r32,info:KOI.r32},
+    {key:"r16",title:"R16",arr:br.r16,info:KOI.r16},
+    {key:"qf",title:"1/4",arr:br.qf,info:KOI.qf},
+    {key:"sf",title:"Polufinale",arr:br.sf,info:KOI.sf}
+  ];
+  var bHTML='<div style="font-size:13px;font-weight:900;color:#333;margin-bottom:6px">&#127942; Bracket</div>'
+    +'<div class="bscroll"><div class="bwrap">';
+  rounds.forEach(function(r){
+    bHTML+='<div class="rcol"><div class="rtitle">'+r.title+'</div><div class="rmatches">';
+    r.arr.forEach(function(m,i){bHTML+=matchEl(m,r.key,i,r.info[i]||null);});
+    bHTML+='</div></div>';
+  });
+  var mn3=MOON["0718"]||"",mnf=MOON["0719"]||"";
+  bHTML+='<div class="rcol" style="min-width:148px">'
+    +'<div class="rtitle" style="background:#fff9e6;color:#b8860b">Finale</div>'
+    +'<div class="rmatches">'
+    +'<div><div style="font-size:8px;font-weight:700;color:#888;padding:3px 5px">3. mjesto 18.7. Miami &#127769;'+mn3+'</div>'
+    +matchEl(br.f3,"f3",0,KOI.f3[0])+'</div>'
+    +'<div><div style="font-size:8px;font-weight:700;color:#b8860b;padding:3px 5px">&#127942; Finale 19.7. MetLife &#127769;'+mnf+'</div>'
+    +matchEl(br.f,"f",0,KOI.f[0])
+    +(br.f.winner?'<div style="text-align:center;padding:6px;font-size:12px;font-weight:900;color:#b8860b;background:#fffde7">&#127942; Prvak: '+dn(br.f.winner)+'</div>':"")
+    +'</div></div></div>';
+  bHTML+='</div></div>';
+
+  el.innerHTML=sHTML+bHTML;
+  attachBracketEvents();
+}
+
+function attachBracketEvents(){
+  // Auto sim button
+  var b1=document.getElementById("btnAutoSim");
+  if(b1) b1.addEventListener("click",autoSim);
+  var b2=document.getElementById("btnReset");
+  if(b2) b2.addEventListener("click",resetAll);
+
+  // Standing rows
+  var rows=document.querySelectorAll(".standrow");
+  for(var i=0;i<rows.length;i++){
+    rows[i].addEventListener("click",function(){
+      var g=this.getAttribute("data-g");
+      var t=this.getAttribute("data-t");
+      var arr=standings[g];
+      var idx=arr.indexOf(t);
+      if(idx>=0){arr[idx]=null;}
+      else{var free=arr.indexOf(null);if(free>=0)arr[free]=t;}
+      seedBracket();
+      renderBracket();
+    });
+  }
+
+  // Team buttons in bracket
+  var teams=document.querySelectorAll(".bteam[data-round]");
+  for(var j=0;j<teams.length;j++){
+    teams[j].addEventListener("click",function(){
+      var round=this.getAttribute("data-round");
+      var idx=parseInt(this.getAttribute("data-idx"));
+      var team=this.getAttribute("data-team");
+      if(!round||!team)return;
+      if(round==="r32")br.r32[idx].winner=team;
+      else if(round==="r16")br.r16[idx].winner=team;
+      else if(round==="qf")br.qf[idx].winner=team;
+      else if(round==="sf")br.sf[idx].winner=team;
+      else if(round==="f3")br.f3.winner=team;
+      else if(round==="f")br.f.winner=team;
+      propagate();
+      renderBracket();
+    });
+  }
+}
+
+// Tab nav event delegation
+document.querySelector("nav").addEventListener("click",function(e){
+  var btn=e.target.closest("button[data-tab]");
+  if(!btn)return;
+  var id=btn.getAttribute("data-tab");
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.remove("active");});
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+  if(id==="pred")renderPred();
+  else renderBracket();
+});
+
+// Group nav event delegation  
+document.getElementById("pred").addEventListener("click",function(e){
+  var btn=e.target.closest("button.gnavbtn");
+  if(!btn)return;
+  selG=btn.getAttribute("data-g");
+  renderPred();
+});
+
+renderPred();
+
+</script>
+</body>
+</html>
